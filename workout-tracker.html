@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A0A0F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Workout Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0A0A0F;color:#E8E8F0;font-family:'DM Sans',sans-serif}
+  ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:#111}::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+  button{cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;-webkit-appearance:none}
+  input{background:transparent;border:none;outline:none;color:#E8E8F0;font-family:'DM Sans',sans-serif;-webkit-appearance:none}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+  .app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto}
+  .header{padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .logo-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px;line-height:1}
+  .logo-sub{font-size:11px;color:#555;letter-spacing:2px;margin-top:2px}
+  .view-toggle{display:flex;gap:8px}
+  .view-btn{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500;letter-spacing:0.5px;transition:all 0.2s}
+  .view-btn.active{background:#E8E8F0;color:#0A0A0F}
+  .view-btn.inactive{background:#1A1A24;color:#888}
+  .content{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .scroll-area{flex:1;overflow-y:auto;padding:0 20px 100px}
+  /* Week nav */
+  .week-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 0;flex-shrink:0}
+  .week-arrow{width:32px;height:32px;border-radius:50%;background:#1A1A24;color:#888;font-size:18px;display:flex;align-items:center;justify-content:center;transition:opacity 0.15s}
+  .week-arrow:disabled{color:#2A2A3A}
+  .week-label{text-align:center}
+  .week-label-top{font-size:11px;color:#555;letter-spacing:1px}
+  .week-label-main{font-size:14px;font-weight:500;margin-top:2px}
+  /* Days */
+  .days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px 20px 0;flex-shrink:0}
+  .day-btn{padding:10px 4px;border-radius:12px;text-align:center;transition:all 0.2s;border:1px solid transparent}
+  .day-btn .day-name{font-size:9px;letter-spacing:1px;margin-bottom:4px;color:inherit}
+  .day-dot{width:6px;height:6px;border-radius:50%;margin:0 auto}
+  /* Progress ring */
+  .progress-card{display:flex;align-items:center;gap:16px;padding:12px 16px;background:#13131C;border-radius:16px;margin:12px 20px 0;flex-shrink:0}
+  .progress-info .pct{font-size:22px;font-weight:700;font-family:'Syne',sans-serif}
+  .progress-info .sub{font-size:12px;color:#555;margin-top:2px}
+  .groups-chips{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px;max-width:110px}
+  .chip{font-size:9px;padding:3px 7px;border-radius:10px;font-weight:500}
+  /* Exercise cards */
+  .ex-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .ex-card{padding:14px 16px;border-radius:16px;transition:transform 0.2s}
+  .ex-card:active{transform:scale(0.98)}
+  .ex-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .check-btn{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid;transition:all 0.2s}
+  .ex-name{font-size:14px;font-weight:500;flex:1}
+  .del-btn{color:#2A2A3A;font-size:20px;padding:0 4px;line-height:1}
+  .ex-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding-left:32px}
+  .stat-box{background:#0A0A0F;border-radius:10px;padding:8px;text-align:center}
+  .stat-val{font-size:18px;font-weight:700;font-family:'Syne',sans-serif;color:#A78BFA;width:100%;text-align:center;background:transparent}
+  .stat-label{font-size:9px;color:#444;letter-spacing:1px;margin-top:2px}
+  .stat-row{display:flex;align-items:center;justify-content:center;gap:4px}
+  .stat-adj{width:20px;height:20px;border-radius:50%;background:#1A1A24;color:#666;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  /* Empty state */
+  .empty{text-align:center;padding:40px 20px}
+  .empty-icon{font-size:40px;margin-bottom:12px}
+  .empty-title{font-size:14px;color:#444}
+  .empty-sub{font-size:12px;color:#333;margin-top:4px}
+  /* Add button */
+  .add-btn{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:calc(100% - 40px);max-width:440px;padding:15px;border-radius:16px;background:#A78BFA;color:#fff;font-size:14px;font-weight:700;letter-spacing:0.5px;font-family:'Syne',sans-serif;box-shadow:0 8px 32px #A78BFA44;transition:transform 0.15s,box-shadow 0.15s}
+  .add-btn:active{transform:translateX(-50%) scale(0.97);box-shadow:0 4px 16px #A78BFA33}
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:#00000088;z-index:100;display:flex;align-items:flex-end;animation:fadeUp 0.2s ease}
+  .modal-sheet{background:#13131C;border-radius:24px 24px 0 0;padding:24px;width:100%;max-height:85vh;overflow-y:auto}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .modal-title{font-family:'Syne',sans-serif;font-size:17px}
+  .modal-close{color:#555;font-size:24px;line-height:1;padding:0 4px}
+  .modal-input{width:100%;padding:14px 16px;background:#0A0A0F;border-radius:14px;font-size:14px;color:#E8E8F0;margin-bottom:16px;display:block}
+  .section-label{font-size:11px;color:#555;letter-spacing:1px;margin-bottom:10px}
+  .group-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .group-chip{padding:7px 13px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid;transition:all 0.15s}
+  .modal-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+  .modal-stat{background:#0A0A0F;border-radius:14px;padding:12px;text-align:center}
+  .modal-stat-label{font-size:10px;color:#555;margin-bottom:8px;letter-spacing:1px}
+  .modal-stat-ctrl{display:flex;align-items:center;justify-content:center;gap:6px}
+  .modal-stat-btn{width:26px;height:26px;border-radius:50%;background:#1A1A24;color:#888;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .modal-stat-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:#A78BFA;min-width:32px;text-align:center}
+  .modal-add-btn{width:100%;padding:16px;border-radius:16px;background:#A78BFA;color:#fff;font-size:14px;font-weight:700;font-family:'Syne',sans-serif}
+  /* Progress view */
+  .prog-section{background:#13131C;border-radius:20px;padding:20px;margin-bottom:16px}
+  .prog-section-label{font-size:11px;color:#555;letter-spacing:1px;margin-bottom:16px}
+  .bar-chart{display:flex;align-items:flex-end;gap:6px;height:100px}
+  .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+  .bar{width:100%;border-radius:6px 6px 0 0;transition:height 0.5s cubic-bezier(.4,0,.2,1);min-height:4px}
+  .bar-label{font-size:8px;color:#444;text-align:center}
+  .completion-row{margin-bottom:14px}
+  .completion-header{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}
+  .completion-bar-bg{height:6px;background:#1E1E2E;border-radius:3px;overflow:hidden}
+  .completion-bar-fill{height:100%;border-radius:3px;transition:width 0.5s}
+  .record-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1A1A24}
+  .record-name{font-size:13px;color:#888}
+  .record-val{font-size:15px;font-weight:700;color:#FFEAA7;font-family:'Syne',sans-serif}
+  .record-unit{font-size:10px;color:#555;font-weight:400}
+  .no-data{color:#333;font-size:13px}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .fade-in{animation:fadeIn 0.3s ease}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+const DAYS = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const GROUPS = ["Poitrine","Dos","Épaules","Biceps","Triceps","Jambes","Abdos","Cardio"];
+const COLORS = {Poitrine:"#FF6B6B",Dos:"#4ECDC4","Épaules":"#45B7D1",Biceps:"#96CEB4",Triceps:"#FFEAA7",Jambes:"#DDA0DD",Abdos:"#98D8C8",Cardio:"#F7DC6F"};
+const STORAGE_KEY = "workout_tracker_v2";
+
+// State
+let state = {
+  view: "workout",
+  weekOffset: 0,
+  activeDay: Math.max(0, (new Date().getDay() + 6) % 7),
+  data: {},
+  modal: false,
+  newEx: {name:"",sets:3,reps:10,weight:0},
+  selectedGroup: "Poitrine",
+  editingId: null
+};
+
+function load(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{};}catch{return{};}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state.data));}
+state.data = load();
+
+function getWeekKey(offset=0){
+  const d=new Date();
+  const day=d.getDay()||7;
+  d.setDate(d.getDate()-day+1+offset*7);
+  return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+}
+function getWeekLabel(offset=0){
+  const d=new Date();
+  const day=d.getDay()||7;
+  d.setDate(d.getDate()-day+1+offset*7);
+  const e=new Date(d);e.setDate(d.getDate()+6);
+  return d.getDate()+"/"+(d.getMonth()+1)+" – "+e.getDate()+"/"+(e.getMonth()+1);
+}
+function getDay(dayIdx,offset=state.weekOffset){
+  const wk=getWeekKey(offset);
+  return (state.data[wk]&&state.data[wk][dayIdx])||{exercises:[],notes:""};
+}
+function setDay(dayIdx,dayData){
+  const wk=getWeekKey(state.weekOffset);
+  if(!state.data[wk])state.data[wk]={};
+  state.data[wk][dayIdx]=dayData;
+  save();
+}
+function uid(){return Date.now()+Math.random();}
+
+// Render
+function render(){
+  document.getElementById("app").innerHTML = buildApp();
+  attachEvents();
+}
+
+function buildApp(){
+  return `
+  <div class="header">
+    <div>
+      <div class="logo-title">WORKOUT</div>
+      <div class="logo-sub">TRACKER</div>
+    </div>
+    <div class="view-toggle">
+      <button class="view-btn ${state.view==="workout"?"active":"inactive"}" onclick="setView('workout')">Séances</button>
+      <button class="view-btn ${state.view==="progress"?"active":"inactive"}" onclick="setView('progress')">Progrès</button>
+    </div>
+  </div>
+  <div class="content fade-in">
+    ${state.view==="workout" ? buildWorkout() : buildProgress()}
+  </div>
+  ${state.modal ? buildModal() : ""}
+  `;
+}
+
+function buildWorkout(){
+  const curDay = getDay(state.activeDay);
+  const done = curDay.exercises.filter(e=>e.done).length;
+  const total = curDay.exercises.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  const isCurrentWeek = state.weekOffset===0;
+  const todayIdx = (new Date().getDay()+6)%7;
+  const circumference = 138.2;
+  const dash = circumference*(1-pct/100);
+
+  return `
+  <div class="week-nav">
+    <button class="week-arrow" onclick="changeWeek(-1)">‹</button>
+    <div class="week-label">
+      <div class="week-label-top">SEMAINE</div>
+      <div class="week-label-main" style="color:${isCurrentWeek?"#A78BFA":"#E8E8F0"}">${isCurrentWeek?"Cette semaine":getWeekLabel(state.weekOffset)}</div>
+    </div>
+    <button class="week-arrow" onclick="changeWeek(1)" ${isCurrentWeek?"disabled":""}>›</button>
+  </div>
+  <div class="days-grid">
+    ${DAYS.map((d,i)=>{
+      const dd=getDay(i);
+      const has=dd.exercises.length>0;
+      const allDone=has&&dd.exercises.every(e=>e.done);
+      const isActive=state.activeDay===i;
+      const isToday=isCurrentWeek&&i===todayIdx;
+      const bg=isActive?"#A78BFA":isToday?"#1E1E2E":"#13131C";
+      const col=isActive?"#fff":"#888";
+      const border=isToday&&!isActive?"1px solid #A78BFA44":"1px solid transparent";
+      const dotBg=allDone?"#4ECDC4":has?"#A78BFA66":"transparent";
+      const dotBorder=has&&!allDone?"1px solid #A78BFA44":"none";
+      return `<button class="day-btn" style="background:${bg};color:${col};border:${border}" onclick="setActiveDay(${i})">
+        <div class="day-name">${d}</div>
+        <div class="day-dot" style="background:${dotBg};border:${dotBorder}"></div>
+      </button>`;
+    }).join("")}
+  </div>
+  ${total>0?`
+  <div class="progress-card">
+    <svg width="54" height="54" style="transform:rotate(-90deg);flex-shrink:0">
+      <circle cx="27" cy="27" r="22" fill="none" stroke="#1E1E2E" stroke-width="5"/>
+      <circle cx="27" cy="27" r="22" fill="none" stroke="${pct===100?"#4ECDC4":"#A78BFA"}" stroke-width="5"
+        stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${dash}" style="transition:stroke-dashoffset 0.6s cubic-bezier(.4,0,.2,1)"/>
+    </svg>
+    <div class="progress-info">
+      <div class="pct">${pct}%</div>
+      <div class="sub">${done}/${total} exercices</div>
+    </div>
+    <div class="groups-chips">
+      ${[...new Set(curDay.exercises.map(e=>e.group).filter(Boolean))].map(g=>`
+        <span class="chip" style="background:${COLORS[g]}22;color:${COLORS[g]}">${g}</span>
+      `).join("")}
+    </div>
+  </div>`:""}
+  <div class="scroll-area">
+    <div class="ex-list">
+      ${curDay.exercises.length===0?`
+      <div class="empty">
+        <div class="empty-icon">💪</div>
+        <div class="empty-title">Aucun exercice pour ce jour</div>
+        <div class="empty-sub">Appuie sur + pour commencer</div>
+      </div>`:""}
+      ${curDay.exercises.map(ex=>{
+        const bg=ex.done?"#0D1F1D":"#13131C";
+        const bdr=ex.done?"#4ECDC422":"#1E1E2E";
+        const nameCol=ex.done?"#4ECDC4":"#E8E8F0";
+        const td=ex.done?"line-through":"none";
+        const checkBg=ex.done?"#4ECDC4":"transparent";
+        const checkBdr=ex.done?"#4ECDC4":"#333";
+        return `
+        <div class="ex-card" style="background:${bg};border:1px solid ${bdr}">
+          <div class="ex-header">
+            <button class="check-btn" style="background:${checkBg};border-color:${checkBdr};color:#0A0A0F" onclick="toggleDone(${state.activeDay},'${ex.id}')">
+              ${ex.done?"✓":""}
+            </button>
+            <div style="flex:1">
+              <div class="ex-name" style="color:${nameCol};text-decoration:${td};text-decoration-color:#4ECDC466">${ex.name}</div>
+              ${ex.group?`<span class="chip" style="background:${COLORS[ex.group]}22;color:${COLORS[ex.group]};margin-top:3px;display:inline-block">${ex.group}</span>`:""}
+            </div>
+            <button class="del-btn" onclick="removeEx(${state.activeDay},'${ex.id}')">×</button>
+          </div>
+          <div class="ex-stats">
+            ${[["sets","SÉRIES"],["reps","RÉP."],["weight","KG"]].map(([f,l])=>`
+            <div class="stat-box">
+              <div class="stat-row">
+                <button class="stat-adj" onclick="adjustEx(${state.activeDay},'${ex.id}','${f}',-1)">−</button>
+                <div class="stat-val">${ex[f]||0}</div>
+                <button class="stat-adj" onclick="adjustEx(${state.activeDay},'${ex.id}','${f}',1)">+</button>
+              </div>
+              <div class="stat-label">${l}</div>
+            </div>`).join("")}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+  </div>
+  <button class="add-btn" onclick="openModal()">+ Ajouter un exercice</button>
+  `;
+}
+
+function buildProgress(){
+  const weeks = [-5,-4,-3,-2,-1,0].map(offset=>{
+    const wk=getWeekKey(offset);
+    const wData=state.data[wk]||{};
+    let total=0,done=0,volume=0;
+    Object.values(wData).forEach(day=>{
+      (day.exercises||[]).forEach(ex=>{
+        total++;
+        if(ex.done){done++;volume+=(ex.sets||0)*(ex.reps||0)*(ex.weight||0);}
+      });
+    });
+    return {label:getWeekLabel(offset),total,done,volume,offset};
+  });
+  const maxVol=Math.max(...weeks.map(s=>s.volume),1);
+
+  // Records
+  const records={};
+  Object.values(state.data).forEach(week=>{
+    Object.values(week||{}).forEach(day=>{
+      (day.exercises||[]).forEach(ex=>{
+        if(!ex.name||!ex.weight)return;
+        if(!records[ex.name]||+ex.weight>records[ex.name])records[ex.name]=+ex.weight;
+      });
+    });
+  });
+  const entries=Object.entries(records).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  return `
+  <div class="scroll-area" style="padding-top:16px">
+    <h2 style="font-family:'Syne',sans-serif;font-size:18px;margin-bottom:16px">Progression</h2>
+    <div class="prog-section">
+      <div class="prog-section-label">VOLUME TOTAL (kg × rép × séries)</div>
+      <div class="bar-chart">
+        ${weeks.map((s,i)=>{
+          const h=Math.max(4,(s.volume/maxVol)*96);
+          const bg=s.offset===0?"#A78BFA":"#1E1E2E";
+          const lbl=i===5?"cette sem.":`S-${5-i}`;
+          return `<div class="bar-wrap">
+            <div style="flex:1;display:flex;align-items:flex-end;width:100%">
+              <div class="bar" style="height:${h}px;background:${bg}"></div>
+            </div>
+            <div class="bar-label">${lbl}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+    <div class="prog-section">
+      <div class="prog-section-label">TAUX DE COMPLÉTION</div>
+      ${weeks.slice(-4).map(s=>{
+        const rate=s.total?Math.round(s.done/s.total*100):0;
+        const col=rate>=80?"#4ECDC4":rate>=50?"#A78BFA":"#FF6B6B";
+        return `<div class="completion-row">
+          <div class="completion-header">
+            <span style="color:#888">${s.label}</span>
+            <span style="color:${col};font-weight:600">${rate}% <span style="color:#444;font-weight:400">(${s.done}/${s.total})</span></span>
+          </div>
+          <div class="completion-bar-bg">
+            <div class="completion-bar-fill" style="width:${rate}%;background:${col}"></div>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="prog-section">
+      <div class="prog-section-label">RECORDS PAR EXERCICE</div>
+      ${entries.length===0?`<div class="no-data">Aucun record enregistré encore</div>`:""}
+      ${entries.map(([name,weight])=>`
+        <div class="record-row">
+          <span class="record-name">${name}</span>
+          <span class="record-val">${weight} <span class="record-unit">kg</span></span>
+        </div>
+      `).join("")}
+    </div>
+  </div>`;
+}
+
+function buildModal(){
+  const ex=state.newEx;
+  return `
+  <div class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Nouvel exercice</div>
+        <button class="modal-close" onclick="closeModalDirect()">×</button>
+      </div>
+      <input class="modal-input" placeholder="Nom de l'exercice (ex. Développé couché)" value="${ex.name}" oninput="setNewExName(this.value)" autofocus>
+      <div class="section-label">GROUPE MUSCULAIRE</div>
+      <div class="group-chips">
+        ${GROUPS.map(g=>{
+          const sel=state.selectedGroup===g;
+          return `<button class="group-chip" style="background:${sel?COLORS[g]+"33":"#0A0A0F"};color:${sel?COLORS[g]:"#555"};border-color:${sel?COLORS[g]+"66":"#1E1E2E"}" onclick="selectGroup('${g}')">${g}</button>`;
+        }).join("")}
+      </div>
+      <div class="modal-stats">
+        ${[["sets","SÉRIES"],["reps","RÉPÉTITIONS"],["weight","POIDS (KG)"]].map(([f,l])=>`
+        <div class="modal-stat">
+          <div class="modal-stat-label">${l}</div>
+          <div class="modal-stat-ctrl">
+            <button class="modal-stat-btn" onclick="adjustNewEx('${f}',-1)">−</button>
+            <div class="modal-stat-val">${ex[f]||0}</div>
+            <button class="modal-stat-btn" onclick="adjustNewEx('${f}',1)">+</button>
+          </div>
+        </div>`).join("")}
+      </div>
+      <button class="modal-add-btn" onclick="addExercise()">Ajouter</button>
+    </div>
+  </div>`;
+}
+
+// Actions
+function setView(v){state.view=v;render();}
+function changeWeek(d){
+  const next=state.weekOffset+d;
+  if(next>0)return;
+  state.weekOffset=next;render();
+}
+function setActiveDay(i){state.activeDay=i;render();}
+function openModal(){state.modal=true;render();}
+function closeModal(e){if(e.target.classList.contains("modal-overlay"))closeModalDirect();}
+function closeModalDirect(){state.modal=false;state.newEx={name:"",sets:3,reps:10,weight:0};render();}
+function setNewExName(v){state.newEx.name=v;}
+function selectGroup(g){state.selectedGroup=g;render();}
+function adjustNewEx(f,d){state.newEx[f]=Math.max(0,(+state.newEx[f]||0)+d);render();}
+function addExercise(){
+  const name=document.querySelector(".modal-input")?.value||state.newEx.name;
+  if(!name.trim())return;
+  const day=getDay(state.activeDay);
+  const ex={id:uid(),name:name.trim(),sets:state.newEx.sets,reps:state.newEx.reps,weight:state.newEx.weight,group:state.selectedGroup,done:false};
+  setDay(state.activeDay,{...day,exercises:[...day.exercises,ex]});
+  state.modal=false;
+  state.newEx={name:"",sets:3,reps:10,weight:0};
+  render();
+}
+function toggleDone(dayIdx,exId){
+  const day=getDay(dayIdx);
+  setDay(dayIdx,{...day,exercises:day.exercises.map(e=>e.id==exId?{...e,done:!e.done}:e)});
+  render();
+}
+function removeEx(dayIdx,exId){
+  const day=getDay(dayIdx);
+  if(!confirm("Supprimer cet exercice ?"))return;
+  setDay(dayIdx,{...day,exercises:day.exercises.filter(e=>e.id!=exId)});
+  render();
+}
+function adjustEx(dayIdx,exId,field,delta){
+  const day=getDay(dayIdx);
+  setDay(dayIdx,{...day,exercises:day.exercises.map(e=>e.id==exId?{...e,[field]:Math.max(0,(+e[field]||0)+delta)}:e)});
+  render();
+}
+function attachEvents(){}
+
+// Init
+render();
+</script>
+</body>
+</html>
